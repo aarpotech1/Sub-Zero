@@ -41,7 +41,8 @@ sudo shadowzip --backend lvm --source vg0/root --output /backups/root.zip --form
 ```
 
 The reference test drive is a standard 100 GB hard drive. People run more
-than a gigabyte — Sub-Zero gives them the terabyte they need. To archive a
+than a gigabyte — Sub-Zero gives them the terabyte they need. Turn your low
+end system to a high end system — with adjustable sizes. To archive a
 full 100 GB drive with its layout papers, in pieces that fit removable media:
 
 ```sh
