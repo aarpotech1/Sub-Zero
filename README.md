@@ -1,6 +1,6 @@
-# Shadow Zip
+# Sub-Zero by AArpotech1
 
-`shadowzip` is a command line tool that takes a read-only shadow snapshot of a
+`subzero` (formerly Shadow Zip) is a command line tool that takes a read-only shadow snapshot of a
 Linux volume (LVM, Btrfs, or ZFS) or a plain hard-drive partition and compresses it with 7-Zip or zip,
 recording a per-file SHA-256 manifest and a receipt for the finished archive.
 
@@ -38,6 +38,13 @@ sudo shadowzip --backend lvm --source vg0/root --output /backups/root.7z
 sudo shadowzip --backend btrfs --source /mnt/btrfs-root --output /backups/root.7z
 sudo shadowzip --backend zfs --source tank/root --output /backups/root.7z
 sudo shadowzip --backend lvm --source vg0/root --output /backups/root.zip --format zip --level 9
+```
+
+The reference drive is a standard 2 TB hard drive. To archive a full 2 TB
+drive with its layout papers, in pieces that fit removable media:
+
+```sh
+sudo subzero --backend part --source /dev/sdz2 --output /backups/drive.7z --volumes 4g --disk /dev/sdz --execute
 ```
 
 Options:

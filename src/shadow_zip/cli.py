@@ -22,7 +22,7 @@ def _volume_size(value: str) -> str:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(prog="shadowzip", description="Create a read-only shadow snapshot and compress it.")
+    p = argparse.ArgumentParser(prog="subzero", description="Sub-Zero by AArpotech1: create a read-only shadow snapshot and compress it.")
     p.add_argument("--backend", choices=["lvm", "btrfs", "zfs", "part"], required=True)
     p.add_argument(
         "--source",
