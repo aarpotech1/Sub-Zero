@@ -58,6 +58,9 @@ class ShadowZipCoreTests(unittest.TestCase):
             # so there is no umount step for this backend.
             ("btrfs", "/mnt/btrfs-root", ["+ btrfs subvolume snapshot", "btrfs subvolume delete"]),
             ("zfs", "tank/root", ["+ zfs snapshot tank/root@shadowzip_test", "+ zfs destroy tank/root@shadowzip_test", "+ umount"]),
+            # A plain partition is mounted read-only as it stands; no
+            # snapshot is created and nothing is destroyed afterwards.
+            ("part", "/dev/sdz9", ["+ mount -o ro /dev/sdz9", "+ umount"]),
         ]
         for backend, source, needles in cases:
             with self.subTest(backend=backend):
@@ -75,6 +78,12 @@ class ShadowZipCoreTests(unittest.TestCase):
             with ShadowSnapshot("lvm", "noslash", "s", None, dry_run=True):
                 pass
         self.assertIn("vg/lv", str(cm.exception))
+
+    def test_partition_source_validation(self) -> None:
+        with self.assertRaises(ValueError) as cm:
+            with ShadowSnapshot("part", "sdz9", "s", None, dry_run=True):
+                pass
+        self.assertIn("/dev/", str(cm.exception))
 
 
 if __name__ == "__main__":

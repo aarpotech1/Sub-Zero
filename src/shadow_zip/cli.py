@@ -14,11 +14,11 @@ from .core import EXCLUDES, ShadowSnapshot, build_manifest, run, sha256_file
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="shadowzip", description="Create a read-only shadow snapshot and compress it.")
-    p.add_argument("--backend", choices=["lvm", "btrfs", "zfs"], required=True)
+    p.add_argument("--backend", choices=["lvm", "btrfs", "zfs", "part"], required=True)
     p.add_argument(
         "--source",
         required=True,
-        help="LVM: vg/lv | Btrfs: mounted subvolume path | ZFS: pool/dataset",
+        help="LVM: vg/lv | Btrfs: mounted subvolume path | ZFS: pool/dataset | Partition: /dev/sdXN device",
     )
     p.add_argument("--output", required=True, help="Output archive path (.7z or .zip)")
     p.add_argument("--format", choices=["7z", "zip"], default="7z")

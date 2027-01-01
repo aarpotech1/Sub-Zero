@@ -131,6 +131,18 @@ class ShadowSnapshot:
             self.mounted = True
             return self.mount_dir
 
+        if self.backend == "part":
+            # A plain partition has no snapshot mechanism of its own, so
+            # there is nothing to create: mount the device read-only as it
+            # stands and pack that. Nothing is written to the device. The
+            # partition must be unmounted (or already mounted read-only);
+            # if it is in use read-write, the mount fails and nothing runs.
+            if not self.source.startswith("/dev/"):
+                raise ValueError(f"partition --source must be a /dev/ device, got: {self.source}")
+            run(["mount", "-o", "ro", self.source, str(self.mount_dir)], dry_run=self.dry_run)
+            self.mounted = True
+            return self.mount_dir
+
         raise ValueError(f"Unsupported backend: {self.backend}")
 
     def __exit__(self, exc_type: object, exc: object, tb: object) -> None:

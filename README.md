@@ -1,7 +1,7 @@
 # Shadow Zip
 
 `shadowzip` is a command line tool that takes a read-only shadow snapshot of a
-Linux volume (LVM, Btrfs, or ZFS) and compresses it with 7-Zip or zip,
+Linux volume (LVM, Btrfs, or ZFS) or a plain hard-drive partition and compresses it with 7-Zip or zip,
 recording a per-file SHA-256 manifest and a receipt for the finished archive.
 
 ## Install
@@ -44,8 +44,8 @@ Options:
 
 | Option | Meaning |
 | --- | --- |
-| `--backend` | `lvm`, `btrfs`, or `zfs` (required) |
-| `--source` | `vg/lv` for LVM, mounted subvolume path for Btrfs, `pool/dataset` for ZFS (required) |
+| `--backend` | `lvm`, `btrfs`, `zfs`, or `part` (required) |
+| `--source` | `vg/lv` for LVM, mounted subvolume path for Btrfs, `pool/dataset` for ZFS, `/dev/sdXN` device for a plain partition (required) |
 | `--output` | Archive path, `.7z` or `.zip` (required) |
 | `--format` | `7z` (default) or `zip` |
 | `--level` | Compression level 1-9, default 5 |
