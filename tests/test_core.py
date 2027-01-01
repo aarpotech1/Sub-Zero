@@ -120,6 +120,48 @@ class ShadowZipCoreTests(unittest.TestCase):
                     ]
                 )
 
+    def test_partition_maker_sizes(self) -> None:
+        from shadow_zip.partition import parse_size_mib
+
+        self.assertEqual(parse_size_mib("512M"), 512)
+        self.assertEqual(parse_size_mib("50G"), 51200)
+        self.assertEqual(parse_size_mib("2T"), 2097152)
+        with self.assertRaises(ValueError):
+            parse_size_mib("50")
+        with self.assertRaises(ValueError):
+            parse_size_mib("abc")
+
+    def test_partition_maker_plan(self) -> None:
+        from shadow_zip.partition import build_plan
+
+        device, commands = build_plan("/dev/sdz", 51200, fs="ext4", label="DATA")
+        self.assertEqual(device, "/dev/sdz1")
+        flat = [" ".join(c) for c in commands]
+        self.assertTrue(any("mkpart" in c and "51201MiB" in c for c in flat))
+        self.assertTrue(
+            any(c.startswith("mkfs.ext4") and "-L DATA" in c and c.endswith("/dev/sdz1") for c in flat)
+        )
+
+    def test_partition_maker_cli_dry_run(self) -> None:
+        from shadow_zip import cli as sz_cli
+
+        buf = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(buf), redirect_stderr(err):
+            code = sz_cli.main(["--make-partition", "--disk", "/dev/sdz", "--size", "50G"])
+        out = buf.getvalue()
+        self.assertEqual(code, 0)
+        self.assertIn("parted", out)
+        self.assertIn("mkfs.ext4", out)
+
+    def test_partition_maker_needs_disk_and_size(self) -> None:
+        from shadow_zip import cli as sz_cli
+
+        err = io.StringIO()
+        with redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                sz_cli.main(["--make-partition", "--size", "50G"])
+
 
 if __name__ == "__main__":
     unittest.main()

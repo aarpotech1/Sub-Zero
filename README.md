@@ -49,6 +49,16 @@ full 100 GB drive with its layout papers, in pieces that fit removable media:
 sudo subzero --backend part --source /dev/sdz2 --output /backups/drive.7z --volumes 4g --disk /dev/sdz --execute
 ```
 
+Sub-Zero also carries a partition maker: it carves a new partition of your
+own chosen size into a disk's free space and lays a filesystem on it. Like
+everything in Sub-Zero it prints the full plan first and changes nothing
+without `--execute`, and a real run refuses any disk that is mounted:
+
+```sh
+subzero --make-partition --disk /dev/sdz --size 50G --label DATA
+sudo subzero --make-partition --disk /dev/sdz --size 50G --label DATA --execute
+```
+
 Options:
 
 | Option | Meaning |
@@ -57,6 +67,12 @@ Options:
 | `--source` | `vg/lv` for LVM, mounted subvolume path for Btrfs, `pool/dataset` for ZFS, `/dev/sdXN` device for a plain partition (required) |
 | `--output` | Archive path, `.7z` or `.zip` (required) |
 | `--volumes` | Split the archive into volumes of this size each, e.g. `100m` or `4g` |
+| `--make-partition` | Partition maker mode: carve a new partition on `--disk` instead of taking a snapshot |
+| `--size` | Partition maker: size of the new partition, e.g. `512M`, `50G`, `2T` (your own size) |
+| `--fs` | Partition maker: `ext4` (default), `xfs`, `btrfs`, `fat32`, or `none` |
+| `--label` | Partition maker: filesystem label for the new partition |
+| `--start` | Partition maker: start position on the disk (default `1M`) |
+| `--new-table` | Partition maker: write a fresh GPT table first — erases the disk's existing table |
 | `--disk` | Whole-disk device, e.g. `/dev/sdz`: also save its partition table (`.sfdisk`) and boot sector (`.bootsector.bin`, first 1 MiB) beside the archive |
 | `--format` | `7z` (default) or `zip` |
 | `--level` | Compression level 1-9, default 5 |

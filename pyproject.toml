@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sub-zero"
-version = "0.1.0"
+version = "0.3.0"
 description = "Sub-Zero by AArpotech1: snapshot a Linux volume (LVM, Btrfs, or ZFS) or plain partition and compress it with 7z/zip."
 readme = "README.md"
 requires-python = ">=3.10"
