@@ -40,8 +40,8 @@ sudo shadowzip --backend zfs --source tank/root --output /backups/root.7z
 sudo shadowzip --backend lvm --source vg0/root --output /backups/root.zip --format zip --level 9
 ```
 
-The reference drive is a standard 2 TB hard drive. To archive a full 2 TB
-drive with its layout papers, in pieces that fit removable media:
+The reference test drive is a standard 100 GB hard drive. To archive a full
+100 GB drive with its layout papers, in pieces that fit removable media:
 
 ```sh
 sudo subzero --backend part --source /dev/sdz2 --output /backups/drive.7z --volumes 4g --disk /dev/sdz --execute
