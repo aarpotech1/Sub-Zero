@@ -4,12 +4,21 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import sys
 import time
 from pathlib import Path
 
 from .core import EXCLUDES, ShadowSnapshot, build_manifest, run, sha256_file
+
+
+def _volume_size(value: str) -> str:
+    if not re.fullmatch(r"\d+[bkmg]", value.lower()):
+        raise argparse.ArgumentTypeError(
+            f"volume size must be a number plus b, k, m or g, got: {value}"
+        )
+    return value.lower()
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -24,6 +33,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--format", choices=["7z", "zip"], default="7z")
     p.add_argument("--level", type=int, choices=range(1, 10), default=5, help="Compression level 1-9")
     p.add_argument("--lvm-size", help="Reserve size for thick LVM snapshots, e.g. 5G (omit for thin pools)")
+    p.add_argument("--volumes", type=_volume_size, metavar="SIZE", help="Split the archive into volumes of SIZE each, e.g. 100m or 4g")
+    p.add_argument("--disk", metavar="DEVICE", help="Also capture this whole disk's partition table (sfdisk) and boot sector beside the archive, e.g. /dev/sdz")
     p.add_argument("--execute", action="store_true", help="Run commands instead of printing a dry run")
     return p.parse_args(argv)
 
@@ -38,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not dry_run and shutil.which("7z") is None:
         print("Error: 7z binary not found (install p7zip-full or 7zip).", file=sys.stderr)
+        return 2
+    if args.disk and not dry_run and shutil.which("sfdisk") is None:
+        print("Error: sfdisk binary not found (install util-linux) for --disk capture.", file=sys.stderr)
         return 2
 
     snap_name = f"shadowzip_{int(time.time())}"
@@ -54,6 +68,8 @@ def main(argv: list[str] | None = None) -> int:
                 cmd.extend(["-m0=lzma2", "-snl"])
             else:
                 cmd.append("-snl")
+            if args.volumes:
+                cmd.append(f"-v{args.volumes}")
             for pat in EXCLUDES:
                 cmd.append(f"-xr!{pat}")
             cmd.extend([str(out_path), f"{snap_root}/."])
@@ -62,12 +78,40 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {e}", file=sys.stderr)
         return 2
 
-    run(["7z", "t", str(out_path)], dry_run=dry_run)
+    layout_files: list[Path] = []
+    if args.disk:
+        # The drive's layout papers, saved beside the archive so a restore
+        # can rebuild the disk's structure and boot, not just its files.
+        sfdisk_path = out_path.with_suffix(out_path.suffix + ".sfdisk")
+        proc = run(["sfdisk", "--dump", args.disk], check=False, dry_run=dry_run)
+        if not dry_run:
+            if proc.returncode != 0:
+                print(f"Error: sfdisk could not read the partition table of {args.disk}.", file=sys.stderr)
+                return 2
+            sfdisk_path.write_text(proc.stdout, encoding="utf-8")
+            layout_files.append(sfdisk_path)
+            print(f"Partition table -> {sfdisk_path}")
+        boot_path = out_path.with_suffix(out_path.suffix + ".bootsector.bin")
+        run(
+            ["dd", f"if={args.disk}", f"of={boot_path}", "bs=512", "count=2048", "status=none"],
+            dry_run=dry_run,
+        )
+        if not dry_run:
+            layout_files.append(boot_path)
+            print(f"Boot sector (first 1 MiB) -> {boot_path}")
+
+    verify_target = out_path.with_name(out_path.name + ".001") if args.volumes else out_path
+    run(["7z", "t", str(verify_target)], dry_run=dry_run)
 
     if not dry_run:
-        digest = sha256_file(out_path)
         receipt = out_path.with_suffix(out_path.suffix + ".sha256")
-        receipt.write_text(f"{digest}  {out_path.name}\n", encoding="utf-8")
+        if args.volumes:
+            targets = sorted(out_path.parent.glob(out_path.name + ".[0-9][0-9][0-9]"))
+        else:
+            targets = [out_path]
+        targets.extend(layout_files)
+        lines = [f"{sha256_file(t)}  {t.name}" for t in targets]
+        receipt.write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"Verified archive receipt -> {receipt}")
     return 0
 

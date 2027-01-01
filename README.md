@@ -47,6 +47,8 @@ Options:
 | `--backend` | `lvm`, `btrfs`, `zfs`, or `part` (required) |
 | `--source` | `vg/lv` for LVM, mounted subvolume path for Btrfs, `pool/dataset` for ZFS, `/dev/sdXN` device for a plain partition (required) |
 | `--output` | Archive path, `.7z` or `.zip` (required) |
+| `--volumes` | Split the archive into volumes of this size each, e.g. `100m` or `4g` |
+| `--disk` | Whole-disk device, e.g. `/dev/sdz`: also save its partition table (`.sfdisk`) and boot sector (`.bootsector.bin`, first 1 MiB) beside the archive |
 | `--format` | `7z` (default) or `zip` |
 | `--level` | Compression level 1-9, default 5 |
 | `--lvm-size` | Reserve size for thick LVM snapshots, e.g. `5G`; omit for thin pools |

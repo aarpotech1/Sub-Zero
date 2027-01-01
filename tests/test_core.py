@@ -10,7 +10,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from shadow_zip.core import ShadowSnapshot, build_manifest, sha256_file
@@ -84,6 +84,41 @@ class ShadowZipCoreTests(unittest.TestCase):
             with ShadowSnapshot("part", "sdz9", "s", None, dry_run=True):
                 pass
         self.assertIn("/dev/", str(cm.exception))
+
+    def test_volumes_and_disk_capture_dry_run(self) -> None:
+        from shadow_zip import cli as sz_cli
+
+        buf = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(buf), redirect_stderr(err):
+            code = sz_cli.main(
+                [
+                    "--backend", "part", "--source", "/dev/sdz9",
+                    "--output", "/tmp/shadowzip-test.7z",
+                    "--volumes", "100m", "--disk", "/dev/sdz",
+                ]
+            )
+        out = buf.getvalue()
+        self.assertEqual(code, 0)
+        self.assertIn("-v100m", out)
+        self.assertIn("sfdisk", out)
+        self.assertIn("--dump", out)
+        self.assertIn("dd", out)
+        self.assertIn("if=/dev/sdz", out)
+        self.assertIn("/tmp/shadowzip-test.7z.001", out)
+
+    def test_volume_size_validation(self) -> None:
+        from shadow_zip import cli as sz_cli
+
+        err = io.StringIO()
+        with redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                sz_cli.parse_args(
+                    [
+                        "--backend", "part", "--source", "/dev/sdz9",
+                        "--output", "/tmp/s.7z", "--volumes", "abc",
+                    ]
+                )
 
 
 if __name__ == "__main__":
